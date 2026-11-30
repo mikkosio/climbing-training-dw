@@ -95,7 +95,7 @@ def populate_dim_training_method(conn, df: pd.DataFrame) -> list[tuple[int, str,
             .explode("method_name")
         )
         # clean and filter
-        exploded["method_name"] = exploded["method_name"].str.strip()
+        exploded["method_name"] = exploded["method_name"].str.strip(' "\'')
         exploded = exploded[~exploded["method_name"].str.lower().isin(ignored_values)]
 
         # add in records to be put into table
@@ -112,11 +112,68 @@ def populate_dim_training_method(conn, df: pd.DataFrame) -> list[tuple[int, str,
 
     return bridge_raw
 
-def populate_bridge_training_method(conn, df: pd.DataFrame):
-    return
+def populate_bridge_training_method(conn, bridge_raw):
+    # retrieve generated surrogate keys
+    method_map = {
+        (r[0], r[1]): r[2]
+        for r in conn.execute(text("SELECT method_category, method_name, method_key FROM dim_training_method")).fetchall()
+    }
+
+    # build bridge table
+    bridge_df = pd.DataFrame([
+        {"response_key": rk, "method_key": method_map[(cat, name)]}
+        for rk, cat, name in bridge_raw
+    ]).drop_duplicates()
+
+    bridge_df.to_sql("bridge_training_method", conn, if_exists="append", index=False)
+
+    return bridge_df
 
 def populate_fact(conn, df: pd.DataFrame):
-    return
+    # retrieve generated surrogate keys
+    grade_map = dict(conn.execute(text("SELECT v_label, grade_key FROM dim_grade")).fetchall())
+    profile_map = {
+        (r[0], r[1], r[2]): r[3]
+        for r in conn.execute(text("SELECT sex, experience_band, location, profile_key FROM dim_climber_profile")).fetchall()
+    }
+    band_map = {
+        (r[0], r[1]): r[2]
+        for r in conn.execute(text("SELECT hangboard_band, training_hours_band, training_band_key FROM dim_training_band")).fetchall()
+    }
+
+    # build fact table
+    fact_df = pd.DataFrame({
+        "response_key": df["response_key"],
+        "profile_key": [
+            profile_map[(s, e, l)]
+            for s, e, l in zip(df["sex"], df["experience_band"], df["location"])
+        ],
+        "training_band_key": [
+            band_map[(hb, th)]
+            for hb, th in zip(df["hangboard_band"], df["training_hours_band"])
+        ],
+        "grade_ever_key": df["Hardest V Grade ever climbed"].str.strip().map(grade_map),
+        "grade_recent_key": df["Hardest V Grade climbed in the Last 3 months"].str.strip().map(grade_map),
+        "grade_send_key": df["The V grade you can send 90-100% of routes"].str.strip().map(grade_map),
+        "height_cm": df["Height (cm)"].apply(clean_length_cm),
+        "weight_kg": df["Weight (KG)"].apply(clean_weight_kg),
+        "arm_span_cm": df["Arm Span (cm)"].apply(clean_length_cm),
+        "climbing_sessions_per_wk": df["Frequency of climbing sessions per week"],
+        "climbing_hours_per_wk": df["Average hours climbing per week (not including training)"],
+        "training_hours_per_wk": df["Average hours Training for climbing per week"],
+        "hangboard_sessions_per_wk": df["Hangboard Frequency per week"],
+        "campus_sessions_per_wk": df["Campus Board frequency per week"],
+        "campus_hours_per_wk": df["Campus Board time per week (hours)"],
+        "endurance_sessions_per_wk": df["Frequency of Endurance training sesions per week"],
+        "strength_sessions_per_wk": df["General Strength Training frequency per week"],
+        "strength_hours_per_wk": df["Time spent General strength training (hours)"],
+        "max_pullup_reps": df["Max pull up reps"].apply(clean_reps),
+        "max_pushup_reps": df["max push ups reps"].apply(clean_reps),
+    })
+
+    fact_df.to_sql("fact_survey_response", conn, if_exists="append", index=False)
+
+    return fact_df
 
 def run_etl():
     xls = pd.ExcelFile(EXCEL_PATH)
@@ -133,7 +190,16 @@ def run_etl():
         """))
 
         # populate tables
+        populate_climber_profile(conn, df)
+        populate_dim_grade(conn)
+        populate_dim_training_band(conn, df)
+        bridge_raw = populate_dim_training_method(conn, df)
 
+        fact_df = populate_fact(conn, df)
+
+        bridge_df = populate_bridge_training_method(conn, bridge_raw)
+
+        print(f"ETL Complete! Loaded {len(fact_df)} fact rows and {len(bridge_df)} bridge rows.")
 
 if __name__ == "__main__":
     run_etl()
