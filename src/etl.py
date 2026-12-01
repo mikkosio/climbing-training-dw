@@ -1,15 +1,12 @@
 import os
 import pandas as pd
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
 from etl_helpers import *
+from db import engine
 
 load_dotenv()
-engine = create_engine(
-    f"postgresql+psycopg2://{os.getenv('DB_USER')}:{os.getenv('DB_PASSWORD')}"
-    f"@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
-)
 EXCEL_PATH = os.path.join("data", "Climbharder #V3 (Responses).xlsx")
 
 def populate_climber_profile(conn, df: pd.DataFrame):
