@@ -33,7 +33,7 @@ def populate_climber_profile(conn, df: pd.DataFrame):
 def populate_dim_grade(conn):
     # make grade bands
     grade_rows = [
-        {"v_label": "I don't boulder", "v_number": None, "grade_band": "Non-Boulderer", "band_order": 0}
+        {"v_label": "I don't boulder", "v_number": None, "grade_band": "Non-Boulderer", "grade_band_order": 0}
     ]
     for v in range(15):
         if v <= 3:
@@ -44,7 +44,7 @@ def populate_dim_grade(conn):
             band, order = "V7-V9", 3
         else:
             band, order = "V10+", 4
-        grade_rows.append({"v_label": f"V{v}", "v_number": v, "grade_band": band, "band_order": order})
+        grade_rows.append({"v_label": f"V{v}", "v_number": v, "grade_band": band, "grade_band_order": order})
 
     pd.DataFrame(grade_rows).to_sql("dim_grade", conn, if_exists="append", index=False)
 

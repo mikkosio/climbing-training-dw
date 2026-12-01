@@ -19,7 +19,7 @@ CREATE TABLE dim_grade (
     v_label     VARCHAR(24) UNIQUE NOT NULL,
     v_number    INT,
     grade_band  VARCHAR(24) NOT NULL,
-    band_order  INT NOT NULL
+    grade_band_order  INT NOT NULL
 );
 
 CREATE TABLE dim_training_band (
