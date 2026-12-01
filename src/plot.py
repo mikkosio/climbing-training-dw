@@ -1,7 +1,6 @@
 import os
 import pandas as pd
 from dotenv import load_dotenv
-from sqlalchemy import text
 from pathlib import Path
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -9,13 +8,17 @@ import seaborn as sns
 from db import engine
 
 load_dotenv()
-os.makedirs("charts", exist_ok=True)
 sns.set_theme(style="whitegrid", context="notebook")
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+QUERIES_DIR = BASE_DIR / "sql" / "queries"
+CHARTS_DIR = BASE_DIR / "charts"
+CHARTS_DIR.mkdir(exist_ok=True)
 
 # ---------------------------------------------------------
 # 1. Stacked Bar: Climbing vs. Training Hours by Grade Band
 # ---------------------------------------------------------
-q1 = Path("sql/queries/01_climbing_vs_training_hours.sql").read_text(encoding="utf-8")
+q1 = (QUERIES_DIR / "01_climbing_vs_training_hours.sql").read_text(encoding="utf-8")
 df1 = pd.read_sql(q1, engine)
 
 fig, ax = plt.subplots(figsize=(8, 5))
@@ -38,14 +41,14 @@ ax.set_ylim(0, df1["avg_climbing_hours"].max() + df1["avg_training_hours"].max()
 ax.legend()
 
 plt.tight_layout()
-plt.savefig("charts/q1_hours_by_grade.png", dpi=300)
+plt.savefig(CHARTS_DIR / "q1_hours_by_grade.png", dpi=300)
 plt.close()
 
 
 # ---------------------------------------------------------
 # 2. Heatmap: Hangboard Frequency x Training Hours
 # ---------------------------------------------------------
-q2 = Path("sql/queries/02_hangboard_training_volume_cube.sql").read_text(encoding="utf-8")
+q2 = (QUERIES_DIR / "02_hangboard_training_volume_cube.sql").read_text(encoding="utf-8")
 df2 = pd.read_sql(q2, engine)
 
 # exclude CUBE summary rows/columns
@@ -86,14 +89,14 @@ ax.tick_params(axis="y", rotation=0)
 
 plt.tight_layout()
 Path("charts").mkdir(exist_ok=True)
-plt.savefig("charts/q2_hangboard_training_heatmap.png", dpi=300)
+plt.savefig(CHARTS_DIR / "q2_hangboard_training_heatmap.png", dpi=300)
 plt.close()
 
 
 # ---------------------------------------------------------
 # 3. Grouped Horizontal Bar: Key Training Methods (V0-V3 vs V4-V6 vs V7-V9)
 # ---------------------------------------------------------
-q3 = Path("sql/queries/03_training_methods_by_grade.sql").read_text(encoding="utf-8")
+q3 = (QUERIES_DIR / "03_training_methods_by_grade.sql").read_text(encoding="utf-8")
 df3 = pd.read_sql(q3, engine)
 
 grade_cols = ["v0-v3_pct", "v4-v6_pct", "v7-v9_pct", "v10+_pct"]
@@ -125,14 +128,14 @@ for ax, category in zip(axes, categories):
 
 fig.suptitle("Training Methods Across Grade Bands", fontsize=16, fontweight="bold")
 plt.tight_layout()
-plt.savefig("charts/q3_training_methods.png", dpi=300)
+plt.savefig(CHARTS_DIR / "q3_training_methods.png", dpi=300)
 plt.close()
 
 
 # ---------------------------------------------------------
 # 4. 100% Stacked Bar: Climbing Experience Distribution
 # ---------------------------------------------------------
-q4 = Path("sql/queries/04_experience_by_grade.sql").read_text(encoding="utf-8")
+q4 = (QUERIES_DIR / "04_experience_by_grade.sql").read_text(encoding="utf-8")
 df4 = pd.read_sql(q4, engine)
 
 # transpose df so bars are plotted by YoE
@@ -151,7 +154,7 @@ ax.set_ylim(0, 105)
 ax.legend(title="Experience", bbox_to_anchor=(1.02, 1), loc="upper left")
 
 plt.tight_layout()
-plt.savefig("charts/q4_experience_distribution.png", dpi=300)
+plt.savefig(CHARTS_DIR / "q4_experience_distribution.png", dpi=300)
 plt.close()
 
-print("Saved all 4 charts to charts/")
+print(f"Saved all 4 charts to {CHARTS_DIR}/")
