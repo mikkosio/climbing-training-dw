@@ -2,7 +2,7 @@
 select 
 	coalesce(tb.hangboard_band, 'All Hb bands') as hangboard_band,
     coalesce(tb.training_hours_band, 'All Th bands') as training_hours_band,
-	round(avg(v_number), 2) as avg_max_v_grade,
+	round(avg(v_number), 2) as avg_v_grade,
 	count(*) as climber_count
 from fact_survey_response f
 join dim_grade g on f.grade_send_key = g.grade_key
