@@ -21,10 +21,10 @@ SCHEMA_CONTEXT = f"""
 {(BASE_DIR / "sql" / "schema.sql").read_text(encoding="utf-8")}
 
 Domain & Ordering Notes:
-- Always order individual grades (v_label) by v_number ASC NULLS FIRST (or band_order, v_number) — NEVER sort v_label alphabetically.
-- Always order grade_band by band_order, experience_band by experience_order, hangboard_band by hangboard_band_order, and training_hours_band by training_hours_band_order.
+- Always order individual grades (v_label) by v_number ASC NULLS FIRST (or grade_band_order, v_number) — NEVER sort v_label alphabetically.
+- Always order grade_band by grade_band_order, experience_band by experience_order, hangboard_band by hangboard_band_order, and training_hours_band by training_hours_band_order.
 - dim_training_method.method_category values are: 'Hangboard Grip', 'Hangboard Style', 'Endurance', 'Strength'.
-- Non-boulderers in dim_grade have v_number = NULL and band_order = 0.
+- Non-boulderers in dim_grade have v_number = NULL and grade_band_order = 0.
 """
 
 SQL_SYSTEM_PROMPT = f"""
