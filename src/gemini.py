@@ -13,7 +13,11 @@ from db import engine
 load_dotenv()
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
-MODELS = ["gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
+MODEL_TIMEOUTS = [
+    ("gemini-4-hydrogen", 45_000),
+    ("gemini-3.6-flash", 25_000),
+    ("gemini-3.5-flash-lite", 15_000), 
+]
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -50,7 +54,8 @@ def clean_sql(raw_text: str) -> str:
 
 def call_gemini(prompt: str, system_instruction: str, temperature: float = 0.0) -> tuple[str, str]:
     last_error = None
-    for model_name in MODELS:
+    for model_name, timeout_ms in MODEL_TIMEOUTS:
+        print(f"Trying {model_name} for {timeout_ms / 1000}s... (Stronger models take longer)")
         try:
             response = client.models.generate_content(
                 model=model_name,
@@ -58,13 +63,14 @@ def call_gemini(prompt: str, system_instruction: str, temperature: float = 0.0) 
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
                     temperature=temperature,
+                    http_options=types.HttpOptions(timeout=timeout_ms)
                 ),
             )
             return response.text.strip(), model_name
         except APIError as e:
             # fallback on other models on error
             if getattr(e, "code", None) in (429, 500, 502, 503, 504):
-                print(f"[{model_name}] skipped (HTTP {e.code}), trying next model...")
+                print(f"[{model_name}] skipped (HTTP {e.code} - {e.status}): {e.message} - trying next model...")
                 last_error = e
                 continue
             raise
